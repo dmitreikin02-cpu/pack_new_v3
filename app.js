@@ -32,9 +32,12 @@ function setupEventListeners() {
 
     // Обработка перетаскивания файла
     dropZone.addEventListener('dragover', handleDragOver);
-    dropZone.addEventave('dragleave', handleDragLeave);
+    dropZone.addEventListener('dragleave', handleDragLeave);
     dropZone.addEventListener('drop', handleDrop);
-    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', (e) => {
+        e.preventDefault();
+        fileInput.click();
+    });
 
     // Prevent double trigger - only button triggers file dialog
     fileSelectBtn.addEventListener('click', (e) => {

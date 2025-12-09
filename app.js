@@ -29,20 +29,21 @@ function setupEventListeners() {
     const fileInput = document.getElementById('fileInput');
     const fileSelectBtn = document.getElementById('fileSelectBtn');
     const calculateBtn = document.getElementById('calculateBtn');
-    const exportBtn = document.getElementById('exportBtn');
-    const editMinBtn = document.getElementById('editMinBtn');
 
     // Обработка перетаскивания файла
     dropZone.addEventListener('dragover', handleDragOver);
-    dropZone.addEventListener('dragleave', handleDragLeave);
+    dropZone.addEventave('dragleave', handleDragLeave);
     dropZone.addEventListener('drop', handleDrop);
     dropZone.addEventListener('click', () => fileInput.click());
 
-    fileSelectBtn.addEventListener('click', () => fileInput.click());
+    // Prevent double trigger - only button triggers file dialog
+    fileSelectBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent event bubbling
+        fileInput.value = ''; // Clear previous selection
+        fileInput.click();
+    });
     fileInput.addEventListener('change', handleFileSelect);
     calculateBtn.addEventListener('click', calculateForecast);
-    exportBtn.addEventListener('click', exportToExcel);
-    editMinBtn.addEventListener('click', toggleMinTableEdit);
 }
 
 // Зона перетаскивания - эффекты
@@ -67,6 +68,7 @@ function handleDrop(e) {
 
 // Выбор файла через диалог
 function handleFileSelect(e) {
+    e.stopPropagation(); // Prevent double opening
     const file = e.target.files[0];
     if (file) {
         handleFile(file);
@@ -116,7 +118,19 @@ function parseSheet(workbook, sheetName) {
         console.warn(`Лист "${sheetName}" не найден`);
         return null;
     }
-    return XLSX.utils.sheet_to_json(sheet, { header: 1 });
+    // Преобразуем в массив массивов, заменяя "-" и пустые значения на 0
+    const data = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: 0 });
+    
+    // Заменяем "-" на 0 во всех ячейках
+    for (let i = 0; i < data.length; i++) {
+        for (let j = 0; j < data[i].length; j++) {
+            if (data[i][j] === '-' || data[i][j] === null || data[i][j] === undefined) {
+                data[i][j] = 0;
+            }
+        }
+    }
+    
+    return data;
 }
 
 // Валидация данных
@@ -192,105 +206,60 @@ function displayData() {
     document.getElementById('dataSections').style.display = 'flex';
     document.getElementById('resultsSection').style.display = 'block';
 
-    // Отображаем минимальные запасы
-    displayMinTable();
+    // Сохраняем минимальные запасы в памяти (не отображаем в UI)
+    saveMinToMemory();
     
-    // Отображаем прогноз продаж (если есть)
+    // Сохраняем прогноз продаж в памяти (не отображаем в UI)
     if (workbookData.salesForecast && workbookData.salesForecast.length > 1) {
-        displaySalesForecast();
-        document.getElementById('salesForecastSection').style.display = 'block';
+        saveSalesForecastToMemory();
     }
     
-    // Отображаем размещенные закупки (если есть)
+    // Сохраняем размещенные закупки в памяти (не отображаем в UI)
     if (workbookData.purchaseOrders && workbookData.purchaseOrders.length > 1) {
-        displayPurchaseOrders();
-        document.getElementById('purchaseOrdersSection').style.display = 'block';
+        savePurchaseOrdersToMemory();
     }
 }
 
-// Отображение таблицы минимальных запасов
-function displayMinTable() {
+// Сохранение минимальных запасов в память (без отображения в UI)
+function saveMinToMemory() {
     const minData = workbookData.min;
-    const tbody = document.getElementById('minTableBody');
-    tbody.innerHTML = '';
-
+    const minValues = {};
+    
     for (let i = 1; i < minData.length; i++) {
         const row = minData[i];
         if (!row[0]) continue; // Пропускаем пустые строки
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${row[0]}</td>
-            <td class="min-stock" data-material="${row[0]}">${parseFloat(row[1]) || 0}</td>
-            <td class="min-batch" data-material="${row[0]}">${parseFloat(row[2]) || 0}</td>
-        `;
-        tbody.appendChild(tr);
+        
+        minValues[row[0]] = {
+            minStock: parseFloat(row[1]) || 0,
+            minBatch: parseFloat(row[2]) || 0
+        };
     }
+    
+    workbookData.minValues = minValues;
+    console.log('Минимальные запасы сохранены:', minValues);
 }
 
-// Отображение прогноза продаж
-function displaySalesForecast() {
-    const forecastData = workbookData.salesForecast;
-    const tbody = document.getElementById('salesForecastBody');
-    tbody.innerHTML = '';
+// Сохранение прогноза продаж в память (без отображения в UI)
+function saveSalesForecastToMemory() {
+    console.log('Прогноз продаж загружен:', workbookData.salesForecast.length - 1, 'записей');
+}
 
-    for (let i = 1; i < forecastData.length && i <= 5; i++) {
-        const row = forecastData[i];
-        if (!row[0]) continue;
+// Сохранение размещенных закупок в память (без отображения в UI)
+function savePurchaseOrdersToMemory() {
+    console.log('Данные о закупках загружены:', workbookData.purchaseOrders.length - 1, 'заказов');
+}
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${row[0]}</td>
-            <td>${row[1] || ''}</td>
-            <td class="text-right">${parseFloat(row[2]).toLocaleString() || 0}</td>
-        `;
-        tbody.appendChild(tr);
+// Обновление минимальных значений при редактировании
+function updateMinValuesInWorkbook(element, materialName, field) {
+    const newValue = parseFloat(element.textContent) || 0;
+    
+    // Обновляем в памяти
+    if (!workbookData.minValues[materialName]) {
+        workbookData.minValues[materialName] = { minStock: 0, minBatch: 0 };
     }
-}
-
-// Отображение размещенных закупок
-function displayPurchaseOrders() {
-    const ordersData = workbookData.purchaseOrders;
-    if (ordersData.length < 2) return;
-
-    const headerRow = document.getElementById('purchaseOrdersHeader');
-    const dataRow = document.getElementById('purchaseOrdersRow');
     
-    headerRow.innerHTML = '';
-    dataRow.innerHTML = '';
-
-    const headers = ordersData[0];
-    const quantities = ordersData[1] || [];
-
-    headers.forEach((header, index) => {
-        const th = document.createElement('th');
-        th.textContent = header || `Материал ${index + 1}`;
-        headerRow.appendChild(th);
-
-        const td = document.createElement('td');
-        td.textContent = parseFloat(quantities[index])?.toLocaleString() || '0';
-        td.className = 'text-right';
-        dataRow.appendChild(td);
-    });
-}
-
-// Переключение режима редактирования таблицы минимумов
-function toggleMinTableEdit() {
-    const cells = document.querySelectorAll('.min-stock, .min-batch');
-    const isEditable = cells[0].hasAttribute('contenteditable');
-    
-    cells.forEach(cell => {
-        if (isEditable) {
-            cell.removeAttribute('contenteditable');
-            cell.classList.remove('editable');
-        } else {
-            cell.setAttribute('contenteditable', 'true');
-            cell.classList.add('editable');
-        }
-    });
-
-    const btn = document.getElementById('editMinBtn');
-    btn.textContent = isEditable ? '✏️' : '✅';
+    workbookData.minValues[materialName][field] = newValue;
+    console.log(`Обновлено ${field} для ${materialName}: ${newValue}`);
 }
 
 // Основная функция расчета прогноза
@@ -336,6 +305,9 @@ function calculateForecast() {
             displayForecastResults();
             updateStatusCounts();
             showSuccess('Прогноз успешно рассчитан!');
+            
+            // Автоматическое скачивание файла после расчета
+            exportToExcel();
             
         } catch (error) {
             showError('Ошибка при расчете прогноза: ' + error.message);
@@ -485,23 +457,9 @@ function adjustStocksWithOrders(stocks, orders) {
     return adjusted;
 }
 
-// Получение минимальных значений из таблицы
+// Получение минимальных значений из памяти
 function getMinValues() {
-    const minData = workbookData.min;
-    const minValues = {};
-    
-    for (let i = 1; i < minData.length; i++) {
-        const row = minData[i];
-        const material = row[0];
-        if (material) {
-            minValues[material] = {
-                minStock: parseFloat(row[1]) || 0,
-                minBatch: parseFloat(row[2]) || 0
-            };
-        }
-    }
-    
-    return minValues;
+    return workbookData.minValues || {};
 }
 
 // Расчет среднего расхода

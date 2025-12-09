@@ -85,51 +85,8 @@
         </div>
 
         <div class="data-sections" id="dataSections" style="display: none;">
-            <div class="data-section">
-                <h3>Минимальные запасы <button class="btn-secondary" id="editMinBtn">✏️</button></h3>
-                <div class="table-container">
-                    <table id="minTable">
-                        <thead>
-                            <tr>
-                                <th>Материал</th>
-                                <th>Минимальный запас</th>
-                                <th>Минимальная партия закупки</th>
-                            </tr>
-                        </thead>
-                        <tbody id="minTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="data-section" id="salesForecastSection" style="display: none;">
-                <h3>Прогноз продаж</h3>
-                <div class="table-container">
-                    <table id="salesForecastTable">
-                        <thead>
-                            <tr>
-                                <th>CW</th>
-                                <th>Month</th>
-                                <th>Количество</th>
-                            </tr>
-                        </thead>
-                        <tbody id="salesForecastBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="data-section" id="purchaseOrdersSection" style="display: none;">
-                <h3>Размещенные закупки</h3>
-                <div class="table-container">
-                    <table id="purchaseOrdersTable">
-                        <thead>
-                            <tr id="purchaseOrdersHeader"></tr>
-                        </thead>
-                        <tbody>
-                            <tr id="purchaseOrdersRow"></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <!-- Минимальные запасы (скрыты, используются для расчета) -->
+            <div id="minTableData" style="display: none;"></div>
         </div>
 
         <div class="results-section" id="resultsSection" style="display: none;">

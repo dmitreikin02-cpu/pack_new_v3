@@ -349,7 +349,7 @@
                 <div class="upload-area" onclick="document.getElementById('fileInput').click()">
                     <p style="font-size: 3em; margin-bottom: 10px;">📁</p>
                     <p style="font-size: 1.2em; margin-bottom: 10px;">Нажмите для загрузки Excel файла</p>
-                    <p style="color: #6c757d;">Файл должен содержать 3 листа: "Расход" (потребление), "Запасы" (остатки), "Min" (минимумы)</p>
+                    <p style="color: #6c757d;">Файл должен содержать листы: "Расход", "Запасы", "Min", "Прогноз_продаж" (опц.), "Прогноз_закупок" (опц.)</p>
                     <input type="file" id="fileInput" accept=".xlsx">
                 </div>
             </div>
@@ -403,7 +403,7 @@
                 </div>
                 
                 <p style="margin-top: 20px; color: #6c757d; font-size: 0.95em;">
-                    ℹ️ Текущие остатки и минимумы загружаются автоматически из Excel файла (листы "Запасы" и "Min")
+                    ℹ️ Данные загружаются автоматически из Excel файла (листы "Запасы", "Min", "Прогноз_продаж", "Прогноз_закупок")
                 </p>
                 <p style="margin-top: 10px; color: #495057; font-size: 0.9em;">
                     📅 Гибридный метод комбинирует несколько алгоритмов для максимальной точности + ROP (точка заказа)
@@ -434,7 +434,7 @@
                         <tbody id="resultBody">
                             <tr>
                                 <td colspan="3" style="text-align: center; color: #6c757d; padding: 40px;">
-                                    Загрузите данные Excel (листы: Расход, Запасы, Min) для расчёта прогноза
+                                    Загрузите данные Excel (листы: Расход, Запасы, Min, Прогнозы) для расчёта прогноза
                                 </td>
                             </tr>
                         </tbody>
